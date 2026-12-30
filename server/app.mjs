@@ -39,6 +39,7 @@ import { syncTrophies } from './lib/trophies.mjs';
 import * as liveRuns from './lib/liveruns.mjs';
 import * as retroach from './lib/retroach.mjs';
 import { pmdUrl } from './lib/pmd.mjs';
+import { createDexTexts } from './lib/dextext.mjs';
 import { runBosses } from './lib/bosses.mjs';
 
 const MIME = {
@@ -1498,6 +1499,10 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
   });
   route('DELETE', /^\/api\/retroach\/link$/, () => retroach.unlink());
 
+  // ---- fork: descripciones de la Pokédex por juego (server/lib/dextext.mjs) ----
+  const dexTexts = createDexTexts({ dir: join(CACHE_DIR, 'dex') });
+  route('GET', /^\/api\/dex\/texts\/(\d{1,4})$/, (_req, m, url) => dexTexts(Number(m[1]), url.searchParams.get('lang')));
+
   // ---- images: sprites & covers (cached, offline after first fetch) ------------------
   let spriteSources = null;
   const spriteUrl = (set, id) => {
@@ -1524,6 +1529,9 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
       gen5: `${base}versions/generation-v/black-white/${id}.png`,
       gen5shiny: `${base}versions/generation-v/black-white/shiny/${id}.png`,
       gen5anim: `${base}versions/generation-v/black-white/animated/${id}.gif`,
+      gen5animshiny: `${base}versions/generation-v/black-white/animated/shiny/${id}.gif`,
+      showdown: `${base}other/showdown/${id}.gif`,
+      showdownshiny: `${base}other/showdown/shiny/${id}.gif`,
       artwork: `${base}other/official-artwork/${id}.png`,
     };
     return map[set] || null;
@@ -1672,9 +1680,9 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
         }
         return send(res, 404, { error: 'Unbekannter API-Endpunkt' });
       }
-      const sprite = path.match(/^\/sprites\/([a-z0-9]+)\/(\d{1,4})\.(png|gif)$/);
+      const sprite = path.match(/^\/sprites\/([a-z0-9]+)\/(\d{1,5}(?:-[a-z0-9-]{1,40})?)\.(png|gif)$/); // fork: también formas (10034, 201-b)
       if (sprite) {
-        const u = spriteUrl(sprite[1], Number(sprite[2]));
+        const u = spriteUrl(sprite[1], sprite[2].replace(/^0+(?=\d)/, ''));
         return u ? serveCached(res, join(CACHE_DIR, 'sprites', sprite[1], `${sprite[2]}.${sprite[3]}`), u) : send(res, 404, 'unknown set');
       }
       // avatar, insignias e iconos de RetroAchievements (públicos), con caché en disco

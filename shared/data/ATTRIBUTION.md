@@ -12,6 +12,10 @@ moves.json – rebuilt from the same source on 2026-11-12.
   the same way, for a non-commercial fan tool.
   Pokémon and Pokémon character names are trademarks of Nintendo.
 
+## dex.json
+Built by `scripts/build-dex-data.mjs` from the same PokéAPI CSV files, under the same terms. It holds no Pokédex
+entries: those texts are fetched from PokéAPI at runtime and cached locally (`server/lib/dextext.mjs`).
+
 ## Sprites (sprite_sources.json)
 URL patterns point to https://github.com/PokeAPI/sprites. The repository is distributed under
 CC0 1.0, but all image contents are © The Pokémon Company. Sprites are fetched at

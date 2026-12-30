@@ -200,7 +200,7 @@ export function digestRun(manifest, entries, slot, opts = {}) {
  */
 export function buildDex(digests, seen = {}) {
   const dex = {};
-  const entry = (id) => (dex[id] ||= { caught: 0, shiny: 0, died: 0, seenAt: null, first: null, history: [] });
+  const entry = (id) => (dex[id] ||= { caught: 0, shiny: 0, died: 0, seenAt: null, first: null, history: [], games: [] });
   const see = (id, at) => {
     if (!species(id)) return;
     const e = entry(id);
@@ -208,7 +208,7 @@ export function buildDex(digests, seen = {}) {
   };
   for (const [id, at] of Object.entries(seen || {})) see(Number(id), num(at) || 0);
   for (const d of digests) {
-    const run = { runId: d.id, runName: d.name, mode: d.mode };
+    const run = { runId: d.id, runName: d.name, mode: d.mode, gameId: d.gameId };
     for (const c of d.catches) {
       // the species it was caught as, and every species it evolved into
       const line = [...new Set([c.first, ...d.evolutions.filter((x) => x.area && x.area === c.area).map((x) => x.to), c.species].filter(species))];
@@ -216,6 +216,7 @@ export function buildDex(digests, seen = {}) {
         const e = entry(id);
         const own = id === c.first;
         e.caught++;
+        if (d.gameId && !e.games.includes(d.gameId)) e.games.push(d.gameId); // fork: en qué juegos se ha capturado
         if (c.shiny) e.shiny++;
         if (c.dead && id === c.species) e.died++;
         see(id, c.at);

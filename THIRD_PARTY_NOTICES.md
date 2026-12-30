@@ -54,6 +54,7 @@ Chromium's and Node.js's own notices), electron-builder (MIT), ESLint (MIT).
 | Content | Notes |
 |---|---|
 | Pokémon sprites | Loaded from the [PokeAPI/sprites](https://github.com/PokeAPI/sprites) repository and cached locally. The sprites are © Nintendo / Game Freak / Creatures. |
+| Pokédex entries | Loaded once from the [PokeAPI](https://github.com/PokeAPI/pokeapi) repository and cached locally. The texts are © Nintendo / Game Freak / Creatures. |
 | Public relays | Nostr relays (peer discovery) and a public MQTT broker (fallback relay) carry only encrypted tracker data. |
 
 ## Data and artwork

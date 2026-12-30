@@ -72,3 +72,14 @@ El remoto `upstream` apunta al original para traer sus versiones nuevas.
   el tope de nivel, `BossStrip` en «En directo», pestaña «Jefes» `BossesTab` con `<details>` como spoiler y oculto en modo
   streamer; «Derrotado» con confirmación y deshacer, solo en el ordenador de ese jugador). Estilos `.boss-*` al final de
   `web/styles.css`, textos `bosses.*` y `feed.bossDefeated*`, test `test/bosses.test.mjs`. Jefes TERMINADO.
+- Pokédex nueva (dentro de Trofeos > Pokédex; diseño elegido por el usuario: cuadrícula A + nivel en «Carné» + ficha a «Página completa»;
+  maquetas en `C:\dev\pokemon-rancho\docs\pokedex-ficha-nivel.html`). 4 fases, parar tras cada una:
+  1) datos HECHA: `shared/data/dex.json` (lo genera `node scripts/build-dex-data.mjs` desde los CSV de PokeAPI: medidas, categoría, huevos,
+  habilidades, evoluciones, 436 formas con el nombre de su sprite, ediciones, `noGif` = especies sin GIF 2D), `shared/dex.mjs`
+  (`dexSheet`, `evolutionLine`, `versionOfGame`, `versionName`), descripciones por juego en `server/lib/dextext.mjs`
+  (`GET /api/dex/texts/<id>?lang=es` -> `{ ok, texts: [{ versions, text }] }` o `{ ok: false, error: 'offline' }`; se bajan una vez a
+  la caché, NO van en git porque son textos de los juegos), sprites `/sprites/gen5anim[shiny]/<id o forma>.gif` y `showdown[shiny]`,
+  y `buildDex` da `games` (juegos distintos) y `gameId` en cada captura. Tests en `test/dex.test.mjs`.
+  2) cuadrícula animada y ficha a página completa PENDIENTE. 3) nivel PENDIENTE: 100 puntos por especie nueva, 25 por cada juego más, 150 por
+  el primer variocolor de una especie, regiones al 25/50/75/100 % = 250/500/1000/2000; nivel n = 10·n·(n−1) puntos, máx. 100; rangos en
+  1, 10, 20, 35, 50, 65, 80 y 100. 4) premios y formas capturadas PENDIENTE (hoy no se guarda la forma).
