@@ -73,3 +73,49 @@
   .ds-bar { flex-wrap: wrap; }
 }
 html[data-theme='contrast'] .ds-tile.unknown img { opacity: 1; }
+
+/* el nivel: carné, desglose y aviso (web/views/dexcard.mjs) */
+.lv-card { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; margin-bottom: 20px; border-radius: var(--r-l); overflow: hidden; border: 1px solid #0d0c10;
+  background: color-mix(in srgb, var(--rk) 20%, var(--shell-2)); }
+.lv-art { display: grid; place-items: center; min-height: 150px; background: color-mix(in srgb, var(--rk) 48%, var(--shell)); }
+.lv-art img.mon { max-width: 100%; }
+.lv-mid { display: flex; flex-direction: column; justify-content: center; gap: 9px; padding: 16px 22px; min-width: 0; }
+.lv-row { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 16px; flex-wrap: wrap; }
+.lv-row h2 { font-size: 24px; font-weight: 600; }
+.lv-num { font-family: var(--font-pixel); font-weight: 600; font-size: 30px; line-height: 1; }
+.lv-bar { height: 14px; border-radius: 4px; background: var(--lcd-0); border: 2px solid #0a0d0a; overflow: hidden; }
+.lv-bar > i { display: block; height: 100%; background: var(--rk); transition: width .7s; }
+.lv-next { font-size: 13px; color: var(--ink-2); }
+.lv-side { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px; padding: 16px 20px; background: #0003; }
+.lv-ranks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, auto); gap: 8px; }
+.lv-ranks li { margin: 0; position: relative; }
+.rank-badge { display: grid; place-items: center; width: 54px; height: 40px; font-family: var(--font-pixel); font-weight: 600; font-size: 15px; color: var(--ink-3); background: #0006;
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+.rank-badge.got { background: var(--rk, var(--rc)); color: #17161b; }
+.lv-table { width: 100%; border-collapse: collapse; }
+.lv-table th, .lv-table td { padding: 9px 0 9px 14px; text-align: right; border-bottom: 1px solid var(--edge); font-variant-numeric: tabular-nums; vertical-align: top; }
+.lv-table th { font-weight: 500; font-size: 13px; color: var(--ink-2); }
+.lv-table th:first-child, .lv-table td:first-child { text-align: left; padding-left: 0; }
+.lv-table td b { display: block; font-weight: 500; }
+.lv-table td small { font-size: 12.5px; color: var(--ink-2); }
+.lv-table tfoot td { border: 0; font-weight: 600; }
+.rank-list { list-style: none; margin: 0; padding: 0; }
+.rank-list li { display: grid; grid-template-columns: 54px 1fr auto; gap: 14px; align-items: center; margin: 0; padding: 4px 0; color: var(--ink-2); }
+.rank-list li.got { color: var(--ink); }
+.rank-list b { font-weight: 500; }
+.lv-toast .rank-badge { width: 62px; height: 48px; font-size: 19px; animation: tt-pop .7s cubic-bezier(.2,1.6,.4,1) .15s both; }
+
+@media (max-width: 1240px) {
+  .lv-card { grid-template-columns: 130px minmax(0, 1fr); }
+  .lv-side { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; flex-wrap: wrap; padding: 12px 20px; }
+  .lv-ranks { grid-template-columns: repeat(8, auto); }
+}
+@media (max-width: 560px) {
+  .lv-card { grid-template-columns: minmax(0, 1fr); }
+  .lv-art { min-height: 110px; }
+  .lv-ranks { grid-template-columns: repeat(4, auto); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lv-bar > i { transition: none; }
+  .lv-toast .rank-badge { animation: none; }
+}

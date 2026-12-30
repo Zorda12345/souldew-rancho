@@ -11,6 +11,7 @@ import { catalog } from './library.mjs';
 import { PROGRESSION } from '../../shared/routes.mjs';
 import { slotsOf } from '../../shared/slots.mjs';
 import { digestRun, buildDex, dexTotals, context, evaluate, medals, migrate, cleanMoment, momentKey, MAX_MOMENTS, MAX_SPECIES, SCHEMA } from '../../shared/trophies.mjs';
+import { dexLevel } from '../../shared/dexlevel.mjs'; // fork: nivel de la Pokédex
 
 export const TROPHY_PATH = join(DATA_DIR, DEV ? 'runs/trophies.json' : 'trophies.json');
 
@@ -159,6 +160,11 @@ export function syncTrophies({ slots = {}, seen = [], moments = [] } = {}) {
     fresh.push(s.id);
   }
   if (first) state.backfilledAt = now;
+  // fork: el nivel más alto ya avisado; la primera vez se apunta sin aviso, y si baja (cambiar de jugador) no se repite
+  const level = dexLevel(dex, totals);
+  const told = Number.isInteger(state.dexLevel) ? state.dexLevel : null;
+  const levelUp = told !== null && level.level > told ? { from: told, to: level.level } : null;
+  if (told === null || levelUp) state.dexLevel = level.level;
   if (JSON.stringify(state) !== before) save(state); // nothing new (a sync while nothing happened): no write
 
   const achievements = states.map((s) => ({ ...s, ...(state.unlocked[s.id] ? { ok: true, at: state.unlocked[s.id].at, n: s.target } : {}) }));
@@ -168,6 +174,8 @@ export function syncTrophies({ slots = {}, seen = [], moments = [] } = {}) {
     medals: medals(achievements, totals),
     dex,
     totals,
+    level,
+    levelUp,
     runs: Object.entries(state.runs).map(([id, r]) => ({ id, name: r.digest?.name || id, mode: r.digest?.mode, gen: r.digest?.gen, archived: !!r.archived })),
     fresh: first ? [] : fresh,
     backfilled: first ? fresh : [],

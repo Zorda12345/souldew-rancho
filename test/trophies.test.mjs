@@ -405,6 +405,7 @@ test('syncTrophies: back-fills quietly on the first start, then unlocks live; ke
   assert.equal(fc.ok, true);
   assert.equal(fc.at, T0, 'back-filled with the time from the data');
   assert.equal(first.dex[1].caught, 1);
+  assert.deepEqual([first.level.points, first.level.level, first.levelUp], [100, 3, null], 'fork: the level starts without a toast');
   const stored = JSON.parse(readFileSync(TROPHY_PATH, 'utf8'));
   assert.equal(stored.schema, T.SCHEMA);
   assert.ok(stored.runs.eeee0001.digest);
@@ -415,6 +416,8 @@ test('syncTrophies: back-fills quietly on the first start, then unlocks live; ke
   assert.ok(second.fresh.includes('firstShiny'));
   assert.ok(second.fresh.includes('oneHp'));
   assert.ok(second.dex[150].seenAt, 'seen in a live battle');
+  assert.deepEqual([second.level.points, second.levelUp], [350, { from: 3, to: 6 }], 'fork: a new species and its first shiny');
+  assert.equal(syncTrophies({}).levelUp, null, 'fork: a level is reported once');
   assert.deepEqual(syncTrophies({ moments: [{ type: 'hp1', species: 16, runId: 'eeee0001' }] }).fresh, [], 'reported once');
 
   // the slot this computer plays decides whose catches count

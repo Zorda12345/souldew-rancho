@@ -486,11 +486,12 @@ function App() {
     if (!runDoc) return undefined;
     return watchRun(runDoc, manifest, me, (sp) => runData?.types?.(sp, me) || []);
   }, [runDoc, manifest, me, runData]);
-  useEffect(() => onTrophyUnlock(({ fresh, backfilled, state }) => {
+  useEffect(() => onTrophyUnlock(({ fresh, backfilled, levelUp, state }) => {
     const byId = Object.fromEntries((state.achievements || []).map((a) => [a.id, a]));
     // the first start counted the runs that were already there: one quiet note instead of a toast each
     if (backfilled.length) toast({ kind: 'ok', title: t('trophy.backfillTitle', 'Trophies are here'), text: t('trophy.backfillText', 'Your past runs already earned {n} achievement – have a look under Trophies.|Your past runs already earned {n} achievements – have a look under Trophies.', { n: backfilled.length, count: backfilled.length }), ttl: 9000 });
     const items = fresh.map((id) => byId[id]).filter(Boolean).slice(0, 4).map((a) => ({ key: `${a.id}-${Date.now()}`, a }));
+    if (levelUp) items.push({ key: `level-${levelUp.to}-${Date.now()}`, levelUp }); // fork: nivel de la Pokédex
     if (!items.length) return;
     setTrophyToasts((ts) => [...ts, ...items].slice(-3));
     for (const it of items) setTimeout(() => setTrophyToasts((ts) => ts.filter((x) => x.key !== it.key)), 7000);

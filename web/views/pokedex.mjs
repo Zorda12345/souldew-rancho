@@ -7,6 +7,7 @@ import { Icon } from '../lib/icons.mjs';
 import { api } from '../lib/api.mjs';
 import { t, currentLang } from '../lib/i18n.mjs';
 import { speciesName, baseTypes, typeLabel, pokeapi, gameById, hackById, gameTitle } from '../lib/data.mjs';
+import { DexCard, companionOf } from './dexcard.mjs';
 import { GENERATIONS, SUPPORTED_MAX, MAX_SPECIES, obtainable } from '/shared/trophies.mjs';
 import { dexSheet, evolutionLine, versionOfGame, versionName } from '/shared/dex.mjs';
 
@@ -419,7 +420,9 @@ export function Pokedex({ tr }) {
     ev.preventDefault();
     next.focus();
   };
+  const pal = companionOf(dex);
   return html`<div class="dex-wrap">
+    <${DexCard} lv=${tr.level} totals=${tr.totals} art=${pal && html`<${Mon} key=${pal} srcs=${sprites(pal)} box=${130} scale=${2} alt=${speciesName(pal)} />`} />
     <div class="dex-tools">
       <input type="search" placeholder=${t('dex.search', 'Search name or number')} value=${q} onInput=${(ev) => setQ(ev.target.value)} aria-label=${t('dex.search', 'Search name or number')} />
       <div class="seg" role="group" aria-label=${t('dex.filter', 'Show')}>

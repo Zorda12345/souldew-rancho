@@ -32,7 +32,7 @@ export function syncTrophies() {
     state = res;
     notify();
     const fresh = res.fresh || [];
-    if (fresh.length || res.backfilled?.length) freshSubs.forEach((fn) => fn({ fresh, backfilled: res.backfilled || [], state: res }));
+    if (fresh.length || res.backfilled?.length || res.levelUp) freshSubs.forEach((fn) => fn({ fresh, backfilled: res.backfilled || [], levelUp: res.levelUp || null, state: res }));
     return res;
   }).catch(() => {
     // server busy / restarting: hand the moments back for the next try

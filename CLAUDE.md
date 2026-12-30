@@ -83,6 +83,9 @@ El remoto `upstream` apunta al original para traer sus versiones nuevas.
   2) cuadrícula animada y ficha a página completa HECHA: `web/views/pokedex.mjs` (`Pokedex`, lo importa `trophies.mjs`; ficha en
   `#/trophies?tab=dex&mon=390`; `sprites()` = lista de reserva gen5anim -> showdown -> PNG fijo, con movimiento reducido solo el fijo; `Mon`
   escala entera; no visto = «?????», visto = nombre y tipos, capturado = ficha entera; `SizeCompare`, `Entries`, `CaughtIn`) y
-  `web/pokedex.css` (sobre los `.dex-*`/`.dd-*` de trophies.css), gritos en `/cries/<id>.ogg` con caché, textos `dex.*`. 3) nivel PENDIENTE: 100 puntos por especie nueva, 25 por cada juego más, 150 por
+  `web/pokedex.css` (sobre los `.dex-*`/`.dd-*` de trophies.css), gritos en `/cries/<id>.ogg` con caché, textos `dex.*`. 3) nivel HECHA: 100 puntos por especie nueva, 25 por cada juego más, 150 por
   el primer variocolor de una especie, regiones al 25/50/75/100 % = 250/500/1000/2000; nivel n = 10·n·(n−1) puntos, máx. 100; rangos en
-  1, 10, 20, 35, 50, 65, 80 y 100. 4) premios y formas capturadas PENDIENTE (hoy no se guarda la forma).
+  1, 10, 20, 35, 50, 65, 80 y 100. Reglas en `shared/dexlevel.mjs` (`dexLevel`, `rankOf`, `nextRank`; tests en `test/dexlevel.test.mjs`); los puntos se
+  calculan de las capturas y no se guardan. `syncTrophies` devuelve `level` y `levelUp` ({from, to}); en trophies.json solo se guarda `dexLevel` (el más
+  alto ya avisado; la primera vez se apunta sin aviso). `web/views/dexcard.mjs`: `DexCard` (carné; el compañero es la primera captura), desglose de
+  puntos en un modal y `LevelToast` (lo pinta `TrophyToasts`). En inglés el rango es «Pathfinder»: `test/linux.test.mjs` reserva «Explorer». 4) premios y formas capturadas PENDIENTE (hoy no se guarda la forma).

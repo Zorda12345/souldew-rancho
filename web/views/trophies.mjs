@@ -6,6 +6,7 @@ import { Icon } from '../lib/icons.mjs';
 import { t, currentLang } from '../lib/i18n.mjs';
 import { useTrophies } from '../lib/trophies.mjs';
 import { Pokedex } from './pokedex.mjs'; // fork: cuadrícula animada y ficha a página completa
+import { LevelToast } from './dexcard.mjs';
 import { Medal } from '../lib/medals.mjs';
 import { achText, catLabel, rarityLabel, tierLabel, medalName, medalHow } from '../lib/trophytexts.mjs';
 import { GENERATIONS, SUPPORTED_MAX, CATEGORIES, TIERS, POINTS } from '/shared/trophies.mjs';
@@ -157,7 +158,7 @@ export function TrophiesView() {
         ${count && html`<span class="tn-count num">${count}</span>`}
       </button>`)}</div>
     ${!tr ? html`<div class="panel trophy-loading"><span class="faint">${t('trophy.loading', 'Counting your runs …')}</span></div>` : html`
-      ${!(tab === 'dex' && route.params.mon) && html`<div class="trophy-card">
+      ${tab !== 'dex' && html`<div class="trophy-card">
         <div class="tc-stat"><b class="num">${tr.totals?.caught || 0}<small>/${SUPPORTED_MAX}</small></b><span>${t('trophy.statCaught', 'species caught')}</span></div>
         <div class="tc-stat"><b class="num">${tr.totals?.seen || 0}</b><span>${t('trophy.statSeen', 'seen')}</span></div>
         <div class="tc-stat"><b class="num">${got.length}<small>/${tr.achievements?.length || 0}</small></b><span>${t('trophy.statAch', 'achievements')}</span></div>
@@ -178,7 +179,8 @@ export function TrophiesView() {
  */
 export function TrophyToasts({ items, dismiss, navigate }) {
   return html`<div class="trophy-toasts" role="status" aria-live="polite">
-    ${items.map(({ key, a }) => {
+    ${items.map(({ key, a, levelUp }) => {
+      if (levelUp) return html`<${LevelToast} key=${key} up=${levelUp} onClick=${() => { dismiss(key); navigate('trophies', { tab: 'dex' }); }} />`;
       const { name, desc } = achText(a.id, a.target);
       return html`<button type="button" key=${key} class=${`trophy-toast r-${a.rarity}`} onClick=${() => { dismiss(key); navigate('trophies', { tab: 'ach' }); }}>
         <span class="tt-glow" aria-hidden="true"></span>
