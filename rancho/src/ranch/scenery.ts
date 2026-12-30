@@ -12,11 +12,14 @@ export const WATER: Ellipse = { x: 118, y: 104, rx: 50, ry: 26 };
 /** El rincón de cada escenario (hierba alta, rocas, matorral nevado). */
 export const SPOT: Ellipse = { x: 352, y: 262, rx: 58, ry: 24 };
 
-export type SceneId = "prado" | "playa" | "nieve";
-export const SCENES: { id: SceneId; name: string }[] = [
+export type SceneId = "prado" | "playa" | "nieve" | "cueva" | "laboratorio";
+/** `level`: el nivel de Pokédex que lo desbloquea (premios de shared/dexlevel.mjs). */
+export const SCENES: { id: SceneId; name: string; level?: number }[] = [
   { id: "prado", name: "Prado" },
   { id: "playa", name: "Playa" },
   { id: "nieve", name: "Bosque nevado" },
+  { id: "cueva", name: "Cueva", level: 65 },
+  { id: "laboratorio", name: "Laboratorio", level: 100 },
 ];
 
 export interface Scenery {
@@ -251,7 +254,108 @@ function nieve(): Scenery {
   };
 }
 
-const BUILDERS: Record<SceneId, () => Scenery> = { prado, playa, nieve };
+// ---------- Cueva (premio): roca, sendero de grava, lago subterráneo, cristales que brillan y estalagmitas ----------
+function cueva(): Scenery {
+  const g = new Graphics();
+  ground(g, 0x5a5262, [0x4b4453, 0x6b6274], 0x756b80);
+  path(g, 0x453f4d, 0x857a8c, 0x736979);
+
+  // Grietas y guijarros
+  freeSpots(20).forEach(([x, y], i) => {
+    if (i % 2) g.ellipse(x, y, 3, 2).fill(0x857a8c).ellipse(x - 1, y - 1, 1.5, 0.8).fill(0xa79bb0);
+    else g.moveTo(x, y).lineTo(x + 5, y + 3).lineTo(x + 9, y + 1).stroke({ width: 1, color: 0x3d3745 });
+  });
+
+  // Lago subterráneo
+  g.ellipse(WATER.x, WATER.y + 2, WATER.rx + 5, WATER.ry + 5).fill(0x3d3745);
+  g.ellipse(WATER.x, WATER.y, WATER.rx, WATER.ry).fill(0x24607a);
+  g.ellipse(WATER.x - 6, WATER.y - 4, WATER.rx * 0.7, WATER.ry * 0.6).fill(0x34809c);
+  g.rect(WATER.x - 20, WATER.y - 8, 10, 1).rect(WATER.x + 8, WATER.y + 6, 12, 1).rect(WATER.x - 4, WATER.y + 12, 8, 1).fill(0x9fe0ea);
+
+  // Cristales: prismas de colores con un lado claro
+  const crystal = (gr: Graphics, x: number, y: number, h: number, color: number) => {
+    gr.moveTo(x, y - h).lineTo(x + 3, y - h + 4).lineTo(x + 3, y).lineTo(x - 3, y).lineTo(x - 3, y - h + 4).closePath().fill(color);
+    gr.rect(x - 2, y - h + 4, 1, h - 5).fill({ color: 0xffffff, alpha: 0.6 });
+  };
+  const hues = [0x6fd3e0, 0xb38cf0, 0xf08cc0];
+  g.ellipse(SPOT.x, SPOT.y, SPOT.rx, SPOT.ry).fill(0x473f55);
+  for (let i = 0; i < 20; i++) {
+    const p = pointInEllipse(SPOT);
+    crystal(g, p.x, p.y, rand(8, 16), hues[i % hues.length]);
+  }
+
+  // Estalagmitas en los bordes
+  for (const [x, y] of borderSpots(true)) {
+    g.ellipse(x, y + 11, 10, 3).fill({ color: 0x000000, alpha: 0.25 });
+    g.moveTo(x - 1, y - 14).lineTo(x + 10, y + 11).lineTo(x - 10, y + 11).closePath().fill(0x3f3947);
+    g.moveTo(x - 1, y - 14).lineTo(x + 1, y + 11).lineTo(x - 10, y + 11).closePath().fill(0x554d5f);
+  }
+
+  const front = new Graphics();
+  for (let i = 0; i < 7; i++) {
+    const p = pointInEllipse(SPOT, 0.9);
+    crystal(front, p.x, p.y + 6, rand(5, 8), hues[i % hues.length]);
+  }
+  return {
+    back: g,
+    front,
+    avoid: WATER,
+    homes: [{ place: WATER, types: ["water"] }, { place: SPOT, types: ["rock", "ground", "ghost", "dark"] }],
+  };
+}
+
+// ---------- Laboratorio (premio): baldosas, pasillo, tanque de agua, máquinas y estanterías ----------
+function laboratorio(): Scenery {
+  const g = new Graphics();
+  g.rect(-W, -H, W * 3, H * 3).fill(0xd9dee2);
+  for (let x = -W; x <= W * 2; x += 20) g.rect(x, -H, 1, H * 3);
+  for (let y = -H; y <= H * 2; y += 20) g.rect(-W, y, W * 3, 1);
+  g.fill(0xbcc5cc);
+  g.roundRect(18, 34, W - 36, H - 40, 26).fill({ color: 0xffffff, alpha: 0.35 });
+  path(g, 0x8fa3b0, 0xb5c8d3, 0xa6bac6);
+
+  // Tanque de agua con borde metálico
+  g.ellipse(WATER.x, WATER.y + 4, WATER.rx + 6, WATER.ry + 6).fill(0x6c7a86);
+  g.ellipse(WATER.x, WATER.y + 1, WATER.rx + 5, WATER.ry + 5).fill(0xaebac4);
+  g.ellipse(WATER.x, WATER.y, WATER.rx, WATER.ry).fill(0x4fb3c8);
+  g.ellipse(WATER.x - 6, WATER.y - 4, WATER.rx * 0.7, WATER.ry * 0.6).fill(0x7fd0de);
+  g.rect(WATER.x - 20, WATER.y - 8, 10, 1).rect(WATER.x + 8, WATER.y + 6, 12, 1).fill(0xe4fafd);
+
+  // Zona de máquinas: suelo oscuro con luces de posición
+  g.ellipse(SPOT.x, SPOT.y, SPOT.rx, SPOT.ry).fill(0x5c6873);
+  g.ellipse(SPOT.x, SPOT.y, SPOT.rx - 5, SPOT.ry - 4).stroke({ width: 1, color: 0xf2c84b });
+  for (const [dx, color] of [[-34, 0x6fe08a], [0, 0xf2c84b], [34, 0x6fb8f0]] as const) {
+    const x = SPOT.x + dx;
+    const y = SPOT.y - 8;
+    g.rect(x - 9, y - 14, 18, 18).fill(0x37424c).rect(x - 7, y - 12, 14, 8).fill(color);
+    g.rect(x - 5, y - 10, 6, 1).rect(x - 5, y - 8, 9, 1).fill({ color: 0xffffff, alpha: 0.7 });
+    g.rect(x - 6, y, 3, 2).rect(x + 2, y, 3, 2).fill(0xaebac4);
+  }
+
+  // Poké Balls por el suelo
+  freeSpots(9).forEach(([x, y]) => {
+    g.circle(x, y, 3.5).fill(0x2c2c34).circle(x, y, 2.8).fill(0xf6f6f6).rect(x - 2.5, y - 2.5, 5, 2.3).fill(0xd8483f).rect(x - 0.7, y - 0.7, 1.5, 1.5).fill(0xffffff);
+  });
+
+  // Estanterías con libros en los bordes
+  const books = [0xd0604f, 0x4f86c6, 0x5fa86a, 0xe0b04a];
+  borderSpots(true).forEach(([x, y], i) => {
+    g.rect(x - 10, y - 14, 20, 26).fill(0x7a5a3c).rect(x - 8, y - 12, 16, 9).rect(x - 8, y - 1, 16, 9).fill(0x4e3826);
+    for (let k = 0; k < 5; k++) {
+      g.rect(x - 7 + k * 3, y - 10, 2, 7).fill(books[(i + k) % 4]);
+      g.rect(x - 7 + k * 3, y + 1, 2, 7).fill(books[(i + k + 2) % 4]);
+    }
+  });
+
+  return {
+    back: g,
+    front: new Graphics(),
+    avoid: WATER,
+    homes: [{ place: WATER, types: ["water"] }, { place: SPOT, types: ["electric", "steel", "psychic", "poison"] }],
+  };
+}
+
+const BUILDERS: Record<SceneId, () => Scenery> = { prado, playa, nieve, cueva, laboratorio };
 
 export function buildScenery(id: SceneId): Scenery {
   return BUILDERS[id]();

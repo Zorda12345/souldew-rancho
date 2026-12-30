@@ -88,4 +88,12 @@ El remoto `upstream` apunta al original para traer sus versiones nuevas.
   1, 10, 20, 35, 50, 65, 80 y 100. Reglas en `shared/dexlevel.mjs` (`dexLevel`, `rankOf`, `nextRank`; tests en `test/dexlevel.test.mjs`); los puntos se
   calculan de las capturas y no se guardan. `syncTrophies` devuelve `level` y `levelUp` ({from, to}); en trophies.json solo se guarda `dexLevel` (el más
   alto ya avisado; la primera vez se apunta sin aviso). `web/views/dexcard.mjs`: `DexCard` (carné; el compañero es la primera captura), desglose de
-  puntos en un modal y `LevelToast` (lo pinta `TrophyToasts`). En inglés el rango es «Pathfinder»: `test/linux.test.mjs` reserva «Explorer». 4) premios y formas capturadas PENDIENTE (hoy no se guarda la forma).
+  puntos en un modal y `LevelToast` (lo pinta `TrophyToasts`). En inglés el rango es «Pathfinder»: `test/linux.test.mjs` reserva «Explorer». 4) premios y formas capturadas HECHA.
+  Formas: `shared/dexforms.mjs` (número de forma del juego -> nombre de su sprite; `formOf(mon, gen, juego)`, `catchableForms`, 238 formas
+  capturables de 2.ª a 7.ª gen; la normal es el número de la especie; megas y formas de combate fuera). `shared/live/parse.mjs` lee `form` (Unown
+  sale de los DV o la personalidad), `applySnapshot` (web/lib/run.mjs) las suma en `enc.forms` y `buildDex` las reparte por especie
+  (`dex[id].forms`, `totals.forms`; `DIGEST_VERSION` 3). Las capturas viejas se completan al volver a abrir su partida. No dan puntos.
+  Premios: campo `reward` de `RANKS` (10 elegir Pokémon del carné, 20 paisaje de región en la ficha, 35 hasta 3 Pokémon, 50 marco de plata,
+  65 escenario Cueva, 80 marco de oro, 100 escenario Laboratorio); `web/views/dexrewards.mjs` (`usePals`, localStorage `pokedex.carne`;
+  `PalPicker`, `RegionScene`). El rancho lee el nivel de localStorage `pokedex.nivel` (lo escribe web/lib/trophies.mjs en cada sincronización) y
+  compara con `level` de `SCENES` (`rancho/src/ranch/scenery.ts`). Tests en `test/dexforms.test.mjs`. Pokédex TERMINADA.

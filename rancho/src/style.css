@@ -50,10 +50,10 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--focus); ou
   font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
 }
 
-/* Escenario de la caja: tres botones en una pastilla bajo el letrero */
+/* Escenario de la caja: botones en una pastilla bajo el letrero */
 .boxbar .sign { display: grid; justify-items: center; gap: 6px; }
 .boxbar .scenes {
-  display: flex; gap: 2px; padding: 2px; border-radius: 999px;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; padding: 2px; border-radius: 14px;
   background: color-mix(in srgb, var(--shell-2) 88%, transparent); backdrop-filter: blur(6px);
   border: 1px solid #0f0e12; box-shadow: var(--panel-shadow);
 }
@@ -61,7 +61,8 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--focus); ou
   padding: 3px 10px; border: 0; border-radius: 999px; cursor: pointer;
   color: var(--ink-2); background: none; font: 500 11px/1.3 var(--font-body);
 }
-.boxbar .scenes button:hover { color: var(--ink); }
+.boxbar .scenes button:hover:enabled { color: var(--ink); }
+.boxbar .scenes button:disabled { opacity: .5; cursor: not-allowed; }
 .boxbar .scenes button[aria-pressed="true"] { color: var(--ink); background: var(--shell-4); }
 
 /* ---------- Columna del equipo (a la izquierda, se puede ocultar) ---------- */

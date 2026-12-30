@@ -5,6 +5,7 @@
 // doesn't care where the data came from.
 // Addresses/structs: research/live_ram.md (pret disassemblies + PKHeX), shared/data/addresses.json.
 import { decryptPK4 } from '../gen4save.mjs';
+import { unownFromDvs, unownFromPid } from '../dexforms.mjs'; // fork: formas
 import { readGen67, regions67, readGen67Battle, battleRegions } from './gen67.mjs';
 
 const hex = (v) => (typeof v === 'string' ? parseInt(v, 16) : Number(v));
@@ -196,7 +197,7 @@ function readGB(entry, read, T, state = {}) {
       level, hp, maxHp, status: gen === 1 ? d[0x04] : d[0x20], item: gen === 2 ? d[0x01] : 0,
       moves: gen === 1 ? [d[8], d[9], d[10], d[11]].filter(Boolean) : [d[2], d[3], d[4], d[5]].filter(Boolean),
       shiny: gen === 2 && def === 10 && spe === 10 && spc === 10 && [2, 3, 6, 7, 10, 11, 14, 15].includes(atk),
-      metLocation, metLevel, isEgg, otId,
+      metLocation, metLevel, isEgg, otId, ...(gen === 2 && species === 201 ? { form: unownFromDvs(dv) } : {}), // fork: la letra de Unown
     });
   }
   // No party = title screen / intro (WRAM cleared): the badge byte means nothing yet – a 0 here would
@@ -270,6 +271,7 @@ export function parsePk3(d, T) {
     status: u32le(d, 80) & 0xff, level: d[84], hp: u16le(d, 86), maxHp: u16le(d, 88),
     // an expanded engine numbers its items its own way: the retail item names would be wrong ones – the game's own name
     // goes along where the ROM's item table is known
+    ...(species === 201 && !T.expanded3 ? { form: unownFromPid(pid) } : {}), // fork: la letra de Unown
     ...(T.expanded3 ? { itemOwn: true, ...(item && T.items3?.[item] ? { itemName: T.items3[item] } : {}) } : {}),
   };
 }
@@ -590,7 +592,7 @@ function pkMon(raw, gen, T) {
     key: `${pid.toString(16).padStart(8, '0')}-${tid}-${sid}`,
     pid, species, nickname, isEgg: !!(iv32 & 0x40000000), item: u16le(d, 0x0a),
     moves: [u16le(d, 0x28), u16le(d, 0x2a), u16le(d, 0x2c), u16le(d, 0x2e)].filter(Boolean),
-    metLocation, metLevel: d[0x84] & 0x7f, gender: ['M', 'F', '-'][(d[0x40] >> 1) & 3],
+    metLocation, metLevel: d[0x84] & 0x7f, gender: ['M', 'F', '-'][(d[0x40] >> 1) & 3], form: d[0x40] >> 3, // fork: form
     shiny: (((pid >>> 16) ^ (pid & 0xffff) ^ tid ^ sid) >>> 0) < 8,
     status: gen === 5 ? gen5Status(d[0x88]) : d[0x88], level: d[0x8c], hp: u16le(d, 0x8e), maxHp: u16le(d, 0x90),
   };

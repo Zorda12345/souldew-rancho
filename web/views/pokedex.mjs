@@ -7,7 +7,10 @@ import { Icon } from '../lib/icons.mjs';
 import { api } from '../lib/api.mjs';
 import { t, currentLang } from '../lib/i18n.mjs';
 import { speciesName, baseTypes, typeLabel, pokeapi, gameById, hackById, gameTitle } from '../lib/data.mjs';
-import { DexCard, companionOf } from './dexcard.mjs';
+import { DexCard } from './dexcard.mjs';
+import { RegionScene } from './dexrewards.mjs';
+import { hasReward } from '/shared/dexlevel.mjs';
+import { catchableForms } from '/shared/dexforms.mjs';
 import { GENERATIONS, SUPPORTED_MAX, MAX_SPECIES, obtainable } from '/shared/trophies.mjs';
 import { dexSheet, evolutionLine, versionOfGame, versionName } from '/shared/dex.mjs';
 
@@ -96,11 +99,32 @@ function DexCell({ id, e, on, onPick, data }) {
     <span class="dex-name">${name}</span>
     <span class="dex-games">${games.slice(0, 4).map((g) => html`<${Cover} key=${g} gameId=${g} />`)}${games.length > 4 && html`<b>+${games.length - 4}</b>`}</span>
     <span class="dex-marks">
+      ${st === 'caught' && catchableForms(id).length > 0 && html`<span class="dex-mark forms" title=${t('dex.formsCaught', 'Forms: {n} of {total} caught', { n: e.forms?.length || 0, total: catchableForms(id).length })}>${e.forms?.length || 0}/${catchableForms(id).length}</span>`}
       ${e?.shiny > 0 && html`<span class="dex-mark shiny" title=${t('dex.shinyCaught', 'Shiny caught')}><${Icon} name="star" size=${11} /></span>`}
       ${e?.died > 0 && html`<span class="dex-mark died" title=${t('dex.diedN', '{n} died|{n} died', { n: e.died, count: e.died })}><${Icon} name="grave" size=${11} /></span>`}
       ${st === 'locked' && html`<span class="dex-mark lock"><${Icon} name="lock" size=${11} /></span>`}
     </span>
   </button>`;
+}
+
+/** Las formas de una especie capturada: las que se pueden capturar (en gris las que faltan) y las demás. */
+function Forms({ id, e, sheet, form, setForm }) {
+  const can = catchableForms(id);
+  const got = new Set(e.forms || []);
+  const nameOf = Object.fromEntries(sheet.forms.map((f) => [f.sprite, f.name]));
+  nameOf[id] = id === 201 ? 'A' : t('dex.formBase', 'Usual form');
+  const others = sheet.forms.filter((f) => !can.includes(f.sprite));
+  const tile = (key, st) => {
+    const label = `${nameOf[key]}${st ? `, ${st === 'caught' ? t('dex.caught', 'caught') : t('dex.formMissing', 'not caught')}` : ''}`;
+    return html`<button type="button" key=${key} class=${`ds-tile ${st} ${(form || String(id)) === key ? 'on' : ''}`} aria-pressed=${(form || String(id)) === key} aria-label=${label} title=${label}
+      onClick=${() => setForm(form === key || key === String(id) ? null : key)}><span class="dex-art"><${Mon} srcs=${sprites(key, { animated: st !== 'missing' })} box=${60} /></span><small>${nameOf[key]}</small></button>`;
+  };
+  return html`${can.length > 0 && html`<section><h3>${t('dex.formsCaught', 'Forms: {n} of {total} caught', { n: got.size, total: can.length })}</h3>
+      <div class="ds-tiles ds-forms">${can.map((key) => tile(key, got.has(key) ? 'caught' : 'missing'))}</div>
+      ${got.size === 0 && html`<p class="dd-note">${t('dex.formsUnknown', 'You caught it before souldew noted forms. Open that run again and yours shows up here.')}</p>`}</section>`}
+    ${others.length > 0 && html`<section><h3>${t('dex.forms', 'Other forms')}</h3>
+      <div class="ds-tiles ds-forms">${others.map((f) => tile(f.sprite, ''))}</div>
+      <p class="dd-note">${t('dex.formsOther', 'These only exist in battle, at events or in games souldew doesn’t play, so they don’t count.')}</p></section>`}`;
 }
 
 function GenRail({ tr, gen, setGen }) {
@@ -273,7 +297,7 @@ function CaughtIn({ e, data, runs, navigate }) {
   </section>`;
 }
 
-function DexSheet({ id, dex, data, runs, navigate, open, back, ids }) {
+function DexSheet({ id, dex, level, data, runs, navigate, open, back, ids }) {
   const e = dex[id];
   const st = stateOf(e, id);
   const lang = currentLang();
@@ -331,6 +355,7 @@ function DexSheet({ id, dex, data, runs, navigate, open, back, ids }) {
           <span class="dd-gen">${t('dex.genRegion', 'Gen {gen} · {region}', { gen: ROMAN[gen?.gen || 0], region: regionName(gen) })}</span>
         </div>
         <div class="dd-stage">
+          ${caught && hasReward(level, 'region') && html`<${RegionScene} gen=${gen?.gen} />`}
           <${Mon} key=${`${form || id}${shiny}${st}`} srcs=${sprites(form || id, { shiny, animated: caught })} box=${220} scale=${3} alt=${name} />
           ${caught && html`<button type="button" class=${`dd-shiny ${shiny ? 'on' : ''}`} onClick=${() => setShiny(!shiny)} aria-pressed=${shiny}
             aria-label=${t('dex.showShiny', 'Show the shiny colours')} title=${t('dex.showShiny', 'Show the shiny colours')}><${Icon} name="star" size=${14} /></button>`}
@@ -350,9 +375,7 @@ function DexSheet({ id, dex, data, runs, navigate, open, back, ids }) {
         <section><h3>${t('dex.baseStats', 'Base stats')}</h3><${Stats} id=${id} /></section>
         <section><h3>${t('dex.evolution', 'Evolution')}</h3><${Evolutions} id=${id} data=${data} dex=${dex} open=${open} /></section>
         <section><h3>${t('dex.size', 'Size')}</h3><${SizeCompare} id=${id} height=${sheet.height} /></section>
-        ${sheet.forms.length > 0 && html`<section><h3>${t('dex.forms', 'Other forms')}</h3>
-          <div class="ds-tiles ds-forms">${sheet.forms.map((f) => html`<button type="button" key=${f.sprite} class=${`ds-tile ${form === f.sprite ? 'on' : ''}`} aria-pressed=${form === f.sprite}
-            onClick=${() => setForm(form === f.sprite ? null : f.sprite)}><span class="dex-art"><${Mon} srcs=${sprites(f.sprite)} box=${60} /></span><small>${f.name}</small></button>`)}</div></section>`}
+        ${sheet.forms.length > 0 && html`<${Forms} id=${id} e=${e} sheet=${sheet} form=${form} setForm=${setForm} />`}
       </div>`}
     </article>
   </div>`;
@@ -407,7 +430,7 @@ export function Pokedex({ tr }) {
     cell.focus({ preventScroll: true });
   }, [mon]);
 
-  if (mon) return html`<${DexSheet} key=${mon} id=${mon} dex=${dex} data=${data} runs=${tr.runs} navigate=${navigate} open=${open} back=${back} ids=${ids} />`;
+  if (mon) return html`<${DexSheet} key=${mon} id=${mon} dex=${dex} level=${tr.level?.level || 1} data=${data} runs=${tr.runs} navigate=${navigate} open=${open} back=${back} ids=${ids} />`;
 
   // las flechas recorren la cuadrícula
   const onKey = (ev) => {
@@ -420,9 +443,9 @@ export function Pokedex({ tr }) {
     ev.preventDefault();
     next.focus();
   };
-  const pal = companionOf(dex);
   return html`<div class="dex-wrap">
-    <${DexCard} lv=${tr.level} totals=${tr.totals} art=${pal && html`<${Mon} key=${pal} srcs=${sprites(pal)} box=${130} scale=${2} alt=${speciesName(pal)} />`} />
+    <${DexCard} lv=${tr.level} totals=${tr.totals} dex=${dex}
+      mon=${(id, box, scale = 1) => html`<${Mon} key=${`${id}-${box}`} srcs=${sprites(id)} box=${box} scale=${scale} alt=${speciesName(id)} />`} />
     <div class="dex-tools">
       <input type="search" placeholder=${t('dex.search', 'Search name or number')} value=${q} onInput=${(ev) => setQ(ev.target.value)} aria-label=${t('dex.search', 'Search name or number')} />
       <div class="seg" role="group" aria-label=${t('dex.filter', 'Show')}>

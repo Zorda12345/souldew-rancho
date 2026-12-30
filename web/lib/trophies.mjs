@@ -32,6 +32,11 @@ export function syncTrophies() {
     state = res;
     notify();
     const fresh = res.fresh || [];
+    try { // fork: el rancho (otra página, en un iframe) abre sus escenarios de premio con este nivel
+      if (res.level) localStorage.setItem('pokedex.nivel', String(res.level.level));
+    } catch {
+      // sin almacenamiento: esos escenarios siguen cerrados
+    }
     if (fresh.length || res.backfilled?.length || res.levelUp) freshSubs.forEach((fn) => fn({ fresh, backfilled: res.backfilled || [], levelUp: res.levelUp || null, state: res }));
     return res;
   }).catch(() => {

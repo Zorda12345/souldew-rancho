@@ -2,6 +2,7 @@
 // (incl. Definitive HG) use a curated route list with level caps, every other game builds its
 // area list on the fly from the catch locations the players report.
 import { PROGRESSION, VANILLA_CAPS, areaForMetLocation, levelCapFor, gymCapsFamily, vanillaCapFor, romCapFor, prettyTrainer } from '/shared/routes.mjs';
+import { formOf } from '/shared/dexforms.mjs'; // fork: formas capturadas
 import { gen4data, speciesName, pokeapi } from './data.mjs';
 import { t, currentLang } from './i18n.mjs';
 import { ALL_SLOTS, slotsOf, runMode, isNuzlocke, othersOf } from '/shared/slots.mjs';
@@ -884,8 +885,10 @@ export function applySnapshot(doc, manifest, gen, slot, snap, { auto = true, rd 
     if (seen.has(m.key)) continue;
     seen.add(m.key);
     const k = known.get(m.key);
+    const form = formOf(m, gen, manifest?.game?.id); // fork: las formas que ha tenido, para la Pokédex
     if (k) {
       const patch = {};
+      if (form && !k.enc.forms?.includes(form)) patch.forms = [...(k.enc.forms || []), form];
       if (k.enc.species !== m.species) {
         patch.species = m.species;
         feedMsg(doc, manifest, { type: 'evolve', slot, area: k.area, msg: msg('feed.evolved', '{from} evolved into {to}', { from: { species: k.enc.species }, to: { species: m.species } }) });
@@ -931,7 +934,7 @@ export function applySnapshot(doc, manifest, gen, slot, snap, { auto = true, rd 
     if (auto && r.autoAssign && guess && !occupied && !shinyHold && !dupe) {
       const enc = {
         outcome: 'caught', species: m.species, nickname: m.nickname, level: m.level || m.metLevel, gender: m.gender, shiny: m.shiny,
-        key: m.key, metLocation: m.metLocation ?? null, metLevel: m.metLevel ?? null, at: Date.now(), auto: true,
+        key: m.key, metLocation: m.metLocation ?? null, metLevel: m.metLevel ?? null, at: Date.now(), auto: true, ...(form ? { forms: [form] } : {}),
       };
       writes[`enc:${guess}:${slot}`] = enc;
       known.set(m.key, { area: guess, enc });

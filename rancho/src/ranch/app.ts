@@ -87,6 +87,16 @@ export async function startRanch(root: HTMLElement, source: Source): Promise<Ran
     // Sin almacenamiento o dato estropeado: todas en el prado.
   }
 
+  // Escenarios de premio: souldew apunta aquí el nivel de la Pokédex (web/lib/trophies.mjs).
+  let dexLevel = 1;
+  try {
+    dexLevel = Number(localStorage.getItem("pokedex.nivel")) || 1;
+  } catch {
+    // Sin almacenamiento: siguen cerrados.
+  }
+  const locked = (level = 0) => dexLevel < level;
+  scenes = scenes.map((id) => (locked(SCENES.find((s) => s.id === id)?.level) ? "prado" : id));
+
   const ranch = createRanch(app, save.boxes, sprites, scenes, {
     onSelect: (critter) => {
       if (battle.pick(critter.pokemon)) {
@@ -144,7 +154,7 @@ export async function startRanch(root: HTMLElement, source: Source): Promise<Ran
       ranch.show(index, direction);
     },
     {
-      options: SCENES,
+      options: SCENES.map((s) => ({ id: s.id, name: s.name, locked: locked(s.level) ? `Se consigue con el nivel ${s.level} de Pokédex` : undefined })),
       current: (index) => scenes[index],
       change: (index, id) => {
         if (!isSceneId(id) || scenes[index] === id) return;

@@ -11,7 +11,8 @@ const STORAGE_KEY = "rancho.caja";
 
 /** Selector de escenario de la caja visible: qué opciones hay, cuál tiene cada caja y qué hacer al cambiarlo. */
 export interface SceneChoice {
-  options: { id: string; name: string }[];
+  /** `locked`: por qué no se puede elegir todavía. */
+  options: { id: string; name: string; locked?: string }[];
   current(index: number): string;
   change(index: number, id: string): void;
 }
@@ -53,7 +54,7 @@ export function createBoxBar(
   king.className = "king";
   info.append(select, meta, king, count);
 
-  // Escenario de la caja: tres botones bajo el letrero; el pulsado se marca con aria-pressed.
+  // Escenario de la caja: un botón por escenario bajo el letrero; el pulsado se marca con aria-pressed.
   const scenes = document.createElement("div");
   scenes.className = "scenes";
   scenes.setAttribute("role", "group");
@@ -63,6 +64,11 @@ export function createBoxBar(
     b.type = "button";
     b.textContent = o.name;
     b.dataset.scene = o.id;
+    if (o.locked) {
+      b.disabled = true;
+      b.title = o.locked;
+      b.setAttribute("aria-label", `${o.name}. ${o.locked}`);
+    }
     b.addEventListener("click", () => {
       scene.change(index, o.id);
       markScene();

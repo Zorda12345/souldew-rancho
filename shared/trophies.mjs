@@ -6,6 +6,8 @@
 // A digest only holds what the run doc really records (catches, deaths with their killer, badges, the run's end,
 // evolutions, cheats, the last live party), so every achievement here is one the app can actually detect.
 
+import { cleanForms, speciesOfForm, FORM_TOTAL } from './dexforms.mjs'; // fork: formas capturadas
+
 /** National dex ranges by generation – the "regional" dexes of the games souldew plays. */
 export const GENERATIONS = [
   { gen: 1, region: 'Kanto', from: 1, to: 151 },
@@ -141,7 +143,7 @@ export function digestRun(manifest, entries, slot, opts = {}) {
     const first = firstSpecies[area]?.species || e.species;
     catches.push({
       area, areaName: areaName(area), species: e.species, first, nickname: str(e.nickname, 20), level: num(e.level), metLevel: num(e.metLevel),
-      shiny: !!e.shiny, at: num(e.at) ?? firstSpecies[area]?.at ?? null, dead,
+      shiny: !!e.shiny, at: num(e.at) ?? firstSpecies[area]?.at ?? null, dead, ...(e.forms ? { forms: cleanForms(e.forms) } : {}),
       // (a SoulLink death on the partner's side: the link is dead, but the killer and level are the partner's Pokémon's)
       ...(dead ? { diedAt: num(pair.diedAt), by: str(pair.by, 4) || null, segment: pair.segment ?? null,
         ...(pair.by && pair.by !== me ? { deathLevel: null, killer: null } : { deathLevel: num(pair.level), killer: pair.killer && species(pair.killer.species) ? { species: pair.killer.species, level: num(pair.killer.level), kind: pair.killer.kind === 'trainer' ? 'trainer' : pair.killer.kind === 'wild' ? 'wild' : null } : null }) } : {}),
@@ -224,6 +226,10 @@ export function buildDex(digests, seen = {}) {
         e.history.push(h);
         if (own && (!e.first || (c.at ?? Infinity) < (e.first.at ?? Infinity))) e.first = h;
       }
+      for (const key of c.forms || []) { // fork: cada forma, en su especie (la capa de Burmy y la de Wormadam)
+        const e = line.includes(speciesOfForm(key)) && entry(speciesOfForm(key));
+        if (e && !e.forms?.includes(key)) (e.forms ||= []).push(key);
+      }
     }
     for (const m of d.missed) see(m.species, m.at);
     for (const p of d.partners) see(p.species, p.at);
@@ -243,7 +249,8 @@ export function dexTotals(dex) {
   const seen = Object.entries(dex).filter(([, e]) => e.seenAt !== null || e.caught > 0).length;
   const perGen = GENERATIONS.map((g) => ({ gen: g.gen, region: g.region, total: g.to - g.from + 1, caught: caught.filter((id) => id >= g.from && id <= g.to).length, supported: g.to <= SUPPORTED_MAX,
     goal: catchableIn(g.from, g.to), caughtGoal: caught.filter((id) => id >= g.from && id <= g.to && !EVENT_ONLY.has(id)).length }));
-  return { caught: caught.length, seen, shiny: Object.values(dex).reduce((a, e) => a + (e.shiny > 0 ? 1 : 0), 0), obtainable: SUPPORTED_MAX, perGen };
+  return { caught: caught.length, seen, shiny: Object.values(dex).reduce((a, e) => a + (e.shiny > 0 ? 1 : 0), 0), obtainable: SUPPORTED_MAX, perGen,
+    forms: { caught: Object.values(dex).reduce((a, e) => a + (e.forms?.length || 0), 0), total: FORM_TOTAL } };
 }
 
 // ---------------------------------------------------------------------------
