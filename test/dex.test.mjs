@@ -48,6 +48,7 @@ test('evolutionLine: la misma línea desde cualquier etapa, con ramas', () => {
 
 test('versionOfGame: cada juego del catálogo tiene su edición; un hack no', () => {
   assert.equal(versionName(data, versionOfGame(data, 'pokemon-platinum-es'), 'es'), 'Platino');
+  assert.equal(versionName(data, versionOfGame(data, 'pokemon-black-2'), 'es'), 'Negra 2');
   assert.equal(versionOfGame(data, 'pokemon-black-2'), versionOfGame(data, 'pokemon-black-2-de'));
   for (const g of json('catalog.json').games) {
     if (g.id !== 'pokemon-green-jp') assert.ok(versionOfGame(data, g.id), g.id);

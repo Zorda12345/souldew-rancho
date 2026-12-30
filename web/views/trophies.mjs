@@ -1,19 +1,15 @@
 // Trophies: the Pokédex across every run, the achievements and the medal case – plus the unlock toast.
 // Everything is computed by the server from the run docs (server/lib/trophies.mjs); this page only shows it.
-import { html, useState, useEffect, useMemo, useRef } from '/vendor/htm-preact.mjs';
-import { useApp, Types, Modal } from '../lib/ui.mjs';
+import { html, useState } from '/vendor/htm-preact.mjs';
+import { useApp, Modal } from '../lib/ui.mjs';
 import { Icon } from '../lib/icons.mjs';
 import { t, currentLang } from '../lib/i18n.mjs';
-import { speciesName, baseTypes, typeLabel } from '../lib/data.mjs';
 import { useTrophies } from '../lib/trophies.mjs';
+import { Pokedex } from './pokedex.mjs'; // fork: cuadrícula animada y ficha a página completa
 import { Medal } from '../lib/medals.mjs';
 import { achText, catLabel, rarityLabel, tierLabel, medalName, medalHow } from '../lib/trophytexts.mjs';
-import { GENERATIONS, SUPPORTED_MAX, MAX_SPECIES, CATEGORIES, TIERS, POINTS, obtainable } from '/shared/trophies.mjs';
+import { GENERATIONS, SUPPORTED_MAX, CATEGORIES, TIERS, POINTS } from '/shared/trophies.mjs';
 
-const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
-const TYPES = ['normal', 'fire', 'water', 'grass', 'electric', 'ice', 'fighting', 'poison', 'ground', 'flying', 'psychic', 'bug', 'rock', 'ghost', 'dragon', 'dark', 'steel', 'fairy'];
-const pad = (id) => `#${String(id).padStart(4, '0')}`;
-const sprite = (id, shiny) => `/sprites/${shiny ? 'shiny' : 'default'}/${id}.png`;
 const day = (at) => (at ? new Intl.DateTimeFormat(currentLang(), { dateStyle: 'medium' }).format(at) : '');
 const ACH_ICON = {
   firstRun: 'play', runs10: 'reset', allGens: 'globe', level100: 'fast', firstEvolution: 'fast', evolutions25: 'fast', firstBadge: 'badge', badges8: 'badge',
@@ -34,195 +30,6 @@ function AchIcon({ a, size = 22 }) {
   const shown = a.ok || !a.hidden;
   return html`<span class=${`ach-icon r-${a.rarity} ${a.ok ? 'got' : ''}`} aria-hidden="true">
     <${Icon} name=${shown ? ACH_ICON[a.id] || CAT_ICON[a.cat] : 'lock'} size=${size} /></span>`;
-}
-
-// ---- Pokédex -------------------------------------------------------------------------
-
-function stateOf(e, id) {
-  if (!obtainable(id)) return 'locked';
-  if (e?.caught) return 'caught';
-  if (e && e.seenAt !== null && e.seenAt !== undefined) return 'seen';
-  return 'unknown';
-}
-
-function DexCell({ id, e, on, onPick }) {
-  const st = stateOf(e, id);
-  const name = speciesName(id);
-  const label = `${pad(id)} ${name} – ${{ caught: t('dex.caught', 'caught'), seen: t('dex.seen', 'seen'), unknown: t('dex.unknown', 'not seen yet'), locked: t('dex.locked', 'not in souldew’s games yet') }[st]}`;
-  return html`<button type="button" class=${`dex-cell ${st} ${on ? 'on' : ''}`} onClick=${() => onPick(id)} aria-pressed=${on} aria-label=${label} title=${label} data-id=${id}>
-    <span class="dex-no">${pad(id)}</span>
-    <span class="dex-art"><img class="pixel" src=${sprite(id)} alt="" loading="lazy" decoding="async" width="68" height="68"
-      onError=${(ev) => ev.currentTarget.parentNode.classList.add('broken')} /></span>
-    <span class="dex-name">${name}</span>
-    <span class="dex-marks">
-      ${e?.shiny > 0 && html`<span class="dex-mark shiny" title=${t('dex.shinyCaught', 'Shiny caught')}><${Icon} name="star" size=${11} /></span>`}
-      ${e?.died > 0 && html`<span class="dex-mark died" title=${t('dex.diedN', '{n} died|{n} died', { n: e.died, count: e.died })}><${Icon} name="grave" size=${11} /></span>`}
-      ${st === 'locked' && html`<span class="dex-mark lock"><${Icon} name="lock" size=${11} /></span>`}
-    </span>
-  </button>`;
-}
-
-function DexDetail({ id, e, navigate, runs }) {
-  const [shiny, setShiny] = useState(false);
-  useEffect(() => setShiny(false), [id]);
-  if (!id) return null;
-  const st = stateOf(e, id);
-  const types = baseTypes(id, 9);
-  const gen = GENERATIONS.find((g) => id >= g.from && id <= g.to);
-  const first = e?.first;
-  const live = new Set((runs || []).filter((r) => !r.archived).map((r) => r.id));
-  const openRun = (h) => live.has(h.runId) && navigate(h.mode === 'nuzlocke' ? 'nuzlocke' : 'soullink', { run: h.runId });
-  const status = {
-    caught: t('dex.caughtTimes', 'Caught {n}×', { n: e?.caught || 0 }),
-    seen: t('dex.seenOnly', 'Seen, not caught yet'),
-    unknown: t('dex.notSeen', 'Not seen yet'),
-    locked: t('dex.lockedShort', 'Not catchable yet'),
-  }[st];
-  return html`<aside class=${`dex-detail screen ${st}`} aria-live="polite">
-    <div class="dd-head">
-      <span class="dd-no">${pad(id)}</span>
-      <h2 class="dd-name">${speciesName(id)}</h2>
-      <span class="dd-gen">${t('dex.genRegion', 'Gen {gen} · {region}', { gen: ROMAN[gen?.gen || 0], region: gen?.region || '' })}</span>
-    </div>
-    <div class="dd-stage">
-      <img class="pixel" src=${sprite(id, shiny)} alt=${speciesName(id)} width="192" height="192" onError=${(ev) => ev.currentTarget.parentNode.classList.add('broken')} />
-      ${e?.shiny > 0 && html`<button type="button" class=${`dd-shiny ${shiny ? 'on' : ''}`} onClick=${() => setShiny(!shiny)} aria-pressed=${shiny}
-        title=${t('dex.showShiny', 'Show the shiny colours')}><${Icon} name="star" size=${14} /></button>`}
-    </div>
-    <div class="dd-types">${st !== 'unknown' ? html`<${Types} types=${types} />` : html`<span class="faint tiny">${t('dex.typesUnknown', 'Types: ???')}</span>`}</div>
-    <div class=${`dd-status ${st}`}><span class="dd-dot"></span>${status}</div>
-    ${st === 'locked' && html`<p class="dd-note">${t('dex.lockedText', 'Gen {gen} isn’t in any game souldew plays yet (it plays Gen 1–7). This Pokémon is listed for completeness – it becomes catchable once souldew supports its generation.', { gen: ROMAN[gen?.gen || 0] })}</p>`}
-    ${st === 'unknown' && html`<p class="dd-note">${t('dex.unknownText', 'Meet it in one of your runs – in battle, as a catch, or on your partner’s side – and it shows up here.')}</p>`}
-    ${st === 'seen' && html`<p class="dd-note">${t('dex.seenText', 'You’ve met it, but it never joined your team.')}</p>`}
-    ${first && html`<dl class="dd-facts">
-      <dt>${t('dex.firstCatch', 'First catch')}</dt><dd>${day(first.at) || '–'}</dd>
-      <dt>${t('dex.run', 'Run')}</dt><dd>${first.runName || '–'}</dd>
-      <dt>${t('dex.route', 'Route')}</dt><dd>${first.area === 'starter' ? t('area.starter', 'Starter') : first.areaName || '–'}</dd>
-      <dt>${t('dex.nickname', 'Nickname')}</dt><dd>${first.nickname || '–'}</dd>
-      ${first.evolved && html`<dt>${t('dex.how', 'How')}</dt><dd>${t('dex.evolvedFrom', 'evolved from {name}', { name: speciesName(first.as) })}</dd>`}
-      <dt>${t('dex.shinies', 'Shiny')}</dt><dd>${e.shiny ? `${e.shiny}×` : '–'}</dd>
-      <dt>${t('dex.died', 'Died')}</dt><dd class=${e.died ? 'dd-dead' : ''}>${e.died ? `${e.died}×` : '–'}</dd>
-    </dl>`}
-    ${e?.history?.length > 0 && html`<div class="dd-history">
-      <h3>${t('dex.history', 'Your history')}</h3>
-      <ol>${e.history.map((h) => html`<li class=${h.dead ? 'dead' : ''}>
-        <button type="button" class="dd-run" onClick=${() => openRun(h)} disabled=${!live.has(h.runId)} title=${live.has(h.runId) ? t('dex.openRun', 'Open this run') : t('dex.runGone', 'This run was deleted')}>
-          <b>${h.nickname || speciesName(h.as)}</b>
-          <span>${[h.runName, h.area === 'starter' ? t('area.starter', 'Starter') : h.areaName, h.level ? t('dex.lv', 'Lv. {lv}', { lv: h.level }) : ''].filter(Boolean).join(' · ')}</span>
-        </button>
-        <span class="dd-when">${h.dead ? html`<${Icon} name="grave" size=${12} />` : h.shiny ? html`<${Icon} name="star" size=${12} />` : ''}${day(h.at)}</span>
-      </li>`)}</ol>
-    </div>`}
-  </aside>`;
-}
-
-/** Narrow window: the species detail opens as a dialog instead of the screen beside the grid. */
-function useNarrow(query = '(max-width: 960px)') {
-  const [narrow, setNarrow] = useState(() => !!globalThis.matchMedia?.(query).matches);
-  useEffect(() => {
-    const mq = globalThis.matchMedia?.(query);
-    if (!mq) return undefined;
-    const on = () => setNarrow(mq.matches);
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  }, []);
-  return narrow;
-}
-
-function Pokedex({ tr }) {
-  const { navigate } = useApp();
-  const narrow = useNarrow();
-  const [sheet, setSheet] = useState(false);
-  const [q, setQ] = useState('');
-  const [show, setShow] = useState('all');
-  const [gen, setGen] = useState(0);
-  const [type, setType] = useState('');
-  const [pick, setPick] = useState(null);
-  const dex = tr.dex || {};
-  const per = Object.fromEntries((tr.totals?.perGen || []).map((g) => [g.gen, g]));
-  const ids = useMemo(() => {
-    const s = q.trim().toLowerCase();
-    const n = Number(s.replace('#', ''));
-    const out = [];
-    for (let id = 1; id <= MAX_SPECIES; id++) {
-      const e = dex[id];
-      const st = stateOf(e, id);
-      if (gen && !(id >= GENERATIONS[gen - 1].from && id <= GENERATIONS[gen - 1].to)) continue;
-      if (show === 'caught' && st !== 'caught') continue;
-      if (show === 'seen' && st !== 'seen') continue;
-      if (show === 'missing' && (st === 'caught' || st === 'locked')) continue;
-      if (type && !baseTypes(id, 9).includes(type)) continue;
-      if (s && !(n && n === id) && !speciesName(id).toLowerCase().includes(s)) continue;
-      out.push(id);
-    }
-    return out;
-  }, [dex, q, show, gen, type, currentLang()]);
-  // the first caught one (or the first shown) is selected to begin with
-  useEffect(() => {
-    if (pick && ids.includes(pick)) return;
-    setPick(ids.find((id) => dex[id]?.caught) || ids[0] || null);
-  }, [ids]);
-  const groups = GENERATIONS.map((g) => ({ ...g, ids: ids.filter((id) => id >= g.from && id <= g.to) })).filter((g) => g.ids.length);
-  const gridRef = useRef(null);
-  // arrow keys move through the grid like a Pokédex
-  const onKey = (ev) => {
-    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(ev.key) || !ev.target.closest?.('.dex-cell')) return;
-    const cells = [...gridRef.current.querySelectorAll('.dex-cell')];
-    const i = cells.indexOf(ev.target.closest('.dex-cell'));
-    const cols = Math.max(1, Math.round(gridRef.current.querySelector('.dex-grid')?.clientWidth / (cells[0]?.offsetWidth + 8)) || 1);
-    const j = i + ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[ev.key]);
-    if (cells[j]) {
-      ev.preventDefault();
-      cells[j].focus();
-      setPick(Number(cells[j].dataset.id));
-    }
-  };
-  return html`<div class="dex-wrap">
-    <div class="dex-tools">
-      <input type="search" placeholder=${t('dex.search', 'Search name or number')} value=${q} onInput=${(ev) => setQ(ev.target.value)} aria-label=${t('dex.search', 'Search name or number')} />
-      <div class="seg" role="group" aria-label=${t('dex.filter', 'Show')}>
-        ${[['all', t('dex.fAll', 'All')], ['caught', t('dex.fCaught', 'Caught')], ['seen', t('dex.fSeen', 'Seen')], ['missing', t('dex.fMissing', 'Missing')]].map(([k, l]) => html`<button type="button" class=${show === k ? 'on' : ''} aria-pressed=${show === k} onClick=${() => setShow(k)}>${l}</button>`)}
-      </div>
-      <select value=${type} onChange=${(ev) => setType(ev.target.value)} aria-label=${t('dex.type', 'Type')}>
-        <option value="">${t('dex.allTypes', 'All types')}</option>
-        ${TYPES.map((ty) => html`<option value=${ty}>${typeLabel(ty)}</option>`)}
-      </select>
-    </div>
-    <div class="dex-gens" role="group" aria-label=${t('dex.generation', 'Generation')}>
-      <button type="button" class=${`gen-chip ${gen === 0 ? 'on' : ''}`} aria-pressed=${gen === 0} onClick=${() => setGen(0)}>
-        <b>${t('dex.national', 'National')}</b><span>${tr.totals?.caught || 0}/${SUPPORTED_MAX}</span>
-        <i class="gen-bar"><i style=${`width:${Math.round(((tr.totals?.caught || 0) / SUPPORTED_MAX) * 100)}%`}></i></i></button>
-      ${GENERATIONS.map((g) => {
-        const p = per[g.gen];
-        return html`<button type="button" class=${`gen-chip ${gen === g.gen ? 'on' : ''} ${p?.supported ? '' : 'locked'}`} aria-pressed=${gen === g.gen} onClick=${() => setGen(gen === g.gen ? 0 : g.gen)}
-          title=${p?.supported ? `${g.region} · #${g.from}–#${g.to}` : t('dex.genLocked', 'Gen {gen} isn’t in souldew’s games yet', { gen: ROMAN[g.gen] })}>
-          <b>${ROMAN[g.gen]}</b><span>${p?.supported ? `${p.caught}/${p.total}` : html`<${Icon} name="lock" size=${11} />`}</span>
-          <i class="gen-bar"><i style=${`width:${p?.supported ? Math.round((p.caught / p.total) * 100) : 0}%`}></i></i></button>`;
-      })}
-    </div>
-    <div class="dex-body">
-      <div class="dex-list" ref=${gridRef} onKeyDown=${onKey}>
-        ${groups.length === 0 && html`<div class="empty-state"><${Icon} name="search" size=${64} /><p class="muted">${t('dex.none', 'No Pokémon match these filters.')}</p></div>`}
-        ${groups.map((g) => {
-          const p = per[g.gen];
-          return html`<section class=${`dex-sec ${p?.supported ? '' : 'locked'}`} key=${g.gen}>
-            <header class="dex-sec-head">
-              <h3><span class="dex-roman">${ROMAN[g.gen]}</span>${g.region}</h3>
-              <span class="faint tiny">#${g.from}–#${g.to}</span>
-              <span class="spacer"></span>
-              ${p?.supported ? html`<span class="dex-count"><b>${p.caught}</b>/${p.total}</span>`
-                : html`<span class="chip"><${Icon} name="lock" size=${11} />${t('dex.genSoon', 'Not in souldew’s games yet')}</span>`}
-            </header>
-            <div class="dex-grid">${g.ids.map((id) => html`<${DexCell} key=${id} id=${id} e=${dex[id]} on=${pick === id} onPick=${(x) => { setPick(x); if (narrow) setSheet(true); }} />`)}</div>
-          </section>`;
-        })}
-      </div>
-      ${!narrow && html`<${DexDetail} id=${pick} e=${dex[pick]} navigate=${navigate} runs=${tr.runs} />`}
-    </div>
-    ${narrow && html`<${Modal} open=${sheet} onClose=${() => setSheet(false)} title=${pick ? `${pad(pick)} ${speciesName(pick)}` : ''}>
-      <${DexDetail} id=${pick} e=${dex[pick]} navigate=${navigate} runs=${tr.runs} />
-    <//>`}
-  </div>`;
 }
 
 // ---- achievements --------------------------------------------------------------------
@@ -350,13 +157,13 @@ export function TrophiesView() {
         ${count && html`<span class="tn-count num">${count}</span>`}
       </button>`)}</div>
     ${!tr ? html`<div class="panel trophy-loading"><span class="faint">${t('trophy.loading', 'Counting your runs …')}</span></div>` : html`
-      <div class="trophy-card">
+      ${!(tab === 'dex' && route.params.mon) && html`<div class="trophy-card">
         <div class="tc-stat"><b class="num">${tr.totals?.caught || 0}<small>/${SUPPORTED_MAX}</small></b><span>${t('trophy.statCaught', 'species caught')}</span></div>
         <div class="tc-stat"><b class="num">${tr.totals?.seen || 0}</b><span>${t('trophy.statSeen', 'seen')}</span></div>
         <div class="tc-stat"><b class="num">${got.length}<small>/${tr.achievements?.length || 0}</small></b><span>${t('trophy.statAch', 'achievements')}</span></div>
         <div class="tc-stat"><b class="num">${medalsEarned}</b><span>${t('trophy.statMedals', 'medals')}</span></div>
         <div class="tc-stat score"><b class="num">${points.toLocaleString(currentLang())}</b><span>${t('trophy.statPoints', 'trophy points')}</span></div>
-      </div>
+      </div>`}
       ${tab === 'dex' && html`<${Pokedex} tr=${tr} />`}
       ${tab === 'ach' && html`<${Achievements} tr=${tr} />`}
       ${tab === 'medals' && html`<${MedalCase} tr=${tr} />`}`}

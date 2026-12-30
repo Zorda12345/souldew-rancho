@@ -1,0 +1,75 @@
+/* Fork: Pokédex de Trofeos (web/views/pokedex.mjs). Parte de los estilos .dex-* y .dd-* de trophies.css. */
+.dex-layout { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 20px; align-items: start; }
+.dex-layout .dex-gens { grid-template-columns: minmax(0, 1fr); gap: 5px; margin: 0; position: sticky; top: 8px; }
+.dex-layout .gen-chip { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 6px; padding: 8px 10px 12px 12px; box-shadow: inset 3px 0 0 var(--rg, var(--lcd-4)), inset 0 1px 0 #ffffff08; }
+.dex-layout .gen-chip b { font-size: 14px; }
+.dex-layout .gen-chip.on { box-shadow: inset 5px 0 0 var(--rg, var(--lcd-4)), inset 0 0 0 1px var(--edge-hi); }
+.dex-layout .gen-bar { left: 12px; }
+.dex-layout .gen-bar > i { background: var(--rg, var(--lcd-4)); }
+
+/* sprites: el tamaño lo pone Mon (escala entera) */
+.dex-layout .dex-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+.dex-art { width: 80px; height: 80px; }
+.dex-art img.mon, .dd-stage img.mon { width: auto; height: auto; max-width: 100%; max-height: 100%; }
+.dex-cell.unknown .dex-art img, .ds-tile.unknown img { filter: brightness(0) invert(.42); opacity: .75; }
+.ds-tile.seen img { filter: grayscale(1) brightness(.85) contrast(.9); opacity: .7; }
+.dex-cell .dex-name { font-size: 12.5px; }
+.mon-missing { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; font-family: var(--font-pixel); font-size: 20px; color: var(--ink-3); background: #121116; box-shadow: inset 0 0 0 2px #2c2b33; }
+.dex-cover { width: 18px; height: 18px; object-fit: cover; border-radius: 3px; }
+.dex-games { display: flex; gap: 2px; align-items: center; height: 18px; margin-top: 3px; }
+.dex-games b { font-size: 11px; color: var(--ink-2); }
+
+/* la ficha a página completa: una sola pantalla LCD */
+.ds-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; }
+.dex-detail.ds-page { position: relative; top: 0; max-height: none; margin: 9px; display: grid; grid-template-columns: 290px minmax(0, 1fr) minmax(0, 1fr); gap: 30px; align-items: start; padding: 26px; overflow: visible; }
+.ds-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.ds-col section { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ds-col h3 { font-size: 15px; font-weight: 600; color: var(--lcd-4); }
+.ds-page .dd-name { font-size: 28px; }
+.ds-page .dd-name:focus { outline: none; }
+.ds-page .dd-stage { height: 250px; border-bottom: 4px solid var(--rg); }
+.dex-detail.unknown .dd-stage img.mon, .dex-detail.locked .dd-stage img.mon { filter: brightness(0) invert(.4); opacity: .7; }
+.ds-cry { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.ds-closed p { font-size: 15.5px; color: var(--lcd-5); max-width: 52ch; padding-top: 8px; }
+.ds-wait { color: var(--lcd-4); }
+.ds-page select { width: 100%; background: var(--lcd-2); color: var(--lcd-5); border-color: #000; }
+.ds-entry { font-size: 16px; line-height: 1.6; color: var(--lcd-5); min-height: 6.4em; }
+.ds-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 18px; margin: 0; }
+.ds-facts dt, .ds-stats dt { color: var(--lcd-4); }
+.ds-facts dd { margin: 0; text-align: right; color: var(--lcd-5); display: flex; flex-direction: column; }
+.ds-stats { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; margin: 0; }
+.ds-stats dd { margin: 0; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: center; color: var(--lcd-5); }
+.ds-stats dd b { font-variant-numeric: tabular-nums; text-align: right; font-weight: 600; }
+.ds-stats dd > i { height: 9px; border-radius: 3px; background: var(--lcd-0); overflow: hidden; }
+.ds-stats dd > i > i { display: block; height: 100%; }
+.ds-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.ds-tile { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 6px 4px 8px; border: 1px solid transparent; border-radius: var(--r-m); background: #0004; color: var(--lcd-5); cursor: pointer; text-align: center; }
+.ds-tile:hover { background: #0007; }
+.ds-tile.on { border-color: var(--lcd-3); }
+.ds-tile .dex-art { width: 72px; height: 72px; }
+.ds-tile b { font-size: 13px; font-weight: 600; }
+.ds-tile small { font-size: 12px; line-height: 1.3; color: var(--lcd-4); overflow-wrap: anywhere; }
+.ds-forms { max-height: 340px; overflow: auto; }
+.ds-size { display: flex; align-items: flex-end; justify-content: center; gap: 28px; height: 126px; border-bottom: 3px solid var(--lcd-3); }
+.ds-size svg { fill: var(--lcd-3); }
+.ds-size img { filter: brightness(0) invert(.8); }
+.ds-size-text { font-size: 12.5px; color: var(--lcd-4); }
+.ds-game { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: var(--r-m); background: #0004; }
+.ds-game-head { display: flex; align-items: center; gap: 10px; color: var(--lcd-5); }
+.ds-game-head .dex-cover { width: 40px; height: 40px; border-radius: 5px; }
+.ds-game .dd-run span { white-space: normal; }
+
+@media (max-width: 1240px) {
+  .dex-detail.ds-page { grid-template-columns: 270px minmax(0, 1fr); }
+  .ds-col:nth-child(3) { grid-column: 1 / -1; }
+}
+@media (max-width: 960px) {
+  .dex-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .dex-layout .dex-gens { position: static; display: flex; overflow-x: auto; padding-bottom: 6px; }
+  .dex-layout .gen-chip { flex: 0 0 122px; }
+}
+@media (max-width: 760px) {
+  .dex-detail.ds-page { grid-template-columns: minmax(0, 1fr); padding: 18px; gap: 24px; }
+  .ds-bar { flex-wrap: wrap; }
+}
+html[data-theme='contrast'] .ds-tile.unknown img { opacity: 1; }

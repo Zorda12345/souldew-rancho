@@ -103,6 +103,10 @@ for (const f of T.pokemon_forms.sort((a, b) => a.order - b.order)) {
 }
 
 const vNames = byLang(T.version_names, 'version_id', 'name');
+// las ediciones de Negro y Blanco se llaman en femenino en España
+for (const [en, es] of [['Black', 'Negra'], ['White', 'Blanca'], ['Black 2', 'Negra 2'], ['White 2', 'Blanca 2']]) {
+  vNames.es[Object.keys(vNames.en).find((k) => vNames.en[k] === en)] = es;
+}
 const versions = Object.fromEntries(T.versions.map((v) => [v.id, { key: v.identifier,
   names: Object.fromEntries(Object.keys(DEX_LANGS).filter((l) => vNames[l][v.id]).map((l) => [l, vNames[l][v.id]])) }]));
 

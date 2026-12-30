@@ -44,7 +44,7 @@ import { runBosses } from './lib/bosses.mjs';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.gif': 'image/gif',
+  '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.gif': 'image/gif', '.ogg': 'audio/ogg',
   '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff',
   '.ttf': 'font/ttf', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.wasm': 'application/wasm', '.data': 'application/octet-stream',
   '.zip': 'application/zip', '.7z': 'application/x-7z-compressed', '.lua': 'text/plain; charset=utf-8',
@@ -1685,6 +1685,9 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
         const u = spriteUrl(sprite[1], sprite[2].replace(/^0+(?=\d)/, ''));
         return u ? serveCached(res, join(CACHE_DIR, 'sprites', sprite[1], `${sprite[2]}.${sprite[3]}`), u) : send(res, 404, 'unknown set');
       }
+      // fork: gritos de los Pokémon (PokeAPI/cries), con caché en disco
+      const cry = path.match(/^\/cries\/([1-9]\d{0,3})\.ogg$/);
+      if (cry) return serveCached(res, join(CACHE_DIR, 'cries', `${cry[1]}.ogg`), `https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/${cry[1]}.ogg`);
       // avatar, insignias e iconos de RetroAchievements (públicos), con caché en disco
       const raMedia = retroach.mediaUrl(path);
       if (raMedia) return serveCached(res, join(CACHE_DIR, 'retroach', raMedia.file), raMedia.url);
