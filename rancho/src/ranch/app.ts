@@ -27,6 +27,7 @@ export async function startRanch(root: HTMLElement, source: Source): Promise<Ran
     resolution: window.devicePixelRatio,
     autoDensity: true,
   });
+  app.ticker.maxFPS = 30; // suficiente para sprites pixel y gasta mucha menos CPU que ir al ritmo de la pantalla
   document.getElementById("app")!.appendChild(app.canvas);
 
   const cardEl = document.getElementById("card")!;
